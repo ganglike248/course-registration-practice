@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>연습용 수강신청 로그인</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <!-- 상단 배너 -->
+    <header class="top-band">
+        <div class="semester-badge">
+            <div class="semester-badge__left">
+                <div id="liveClock" style="font-size:20px;font-weight:600;color:#ffffff;">2026.01.01 00:00:00</div>
+            </div>
+            <div class="semester-badge__label">수강신청 연습 시스템</div>
+        </div>
+    </header>
+
+    <main class="page-wrap login-layout">
+        <!-- 왼쪽: 입장 + 신청가능 학점 설정 -->
+        <section class="card">
+            <h1 class="login-panel__title">연습용 수강신청 입장</h1>
+
+            <div style="margin-bottom: 12px;">
+                <div class="login-panel__field-label">연습용 계정</div>
+                <div class="helper-text">
+                    실제 계정이 필요 없고, 아래 버튼만 누르면 수강신청 화면으로 이동합니다.
+                </div>
+            </div>
+
+            <button id="enterWithPreset" class="btn btn-primary btn-block"
+                style="margin-bottom: 8px;background-color: rgb(71, 142, 240);color: white;border-radius: 5px;padding: 20px 0">
+                수강신청 시작하기
+            </button>
+
+            <button id="resetStorageBtn" class="btn btn-danger btn-block" style="margin-top:4px;border-radius: 5px;">
+                과목 설정 초기화
+            </button>
+
+            <div class="login-panel__stored">
+                알 수 없는 오류가 발생할 경우, '모든 데이터 초기화' 버튼을 누르고 다시 시도 해주세요.
+            </div>
+
+            <div style="margin-bottom: 16px;">
+                <div style="margin-top:10px;padding-top:10px;border-radius: 5px;border-top: 1px dashed #e0e2e8;" class="login-panel__field-label">신청가능 학점</div>
+                <input id="maxCreditInput" type="number" class="input-text" value="20" min="1" max="30"
+                    style="width:60px;text-align:right;" />
+                <span class="helper-text">학점 (기본값 20)</span>
+            </div>
+
+            <!-- 프리셋 섹션 -->
+            <div style="margin-bottom: 16px;border-top: 1px dashed #e0e2e8;padding-top: 10px;">
+                <div class="login-panel__field-label">프리셋 저장/불러오기</div>
+                <select id="presetSelect" class="input-text" style="width:100%;margin-bottom:8px;">
+                    <option value="">선택하세요</option>
+                </select>
+                <div style="display:flex;gap:8px;">
+                    <button id="loadPresetBtn" class="btn btn-sm"
+                        style="flex:1;background-color:rgb(71,142,240);color:white;border-radius: 4px;">
+                        불러오기
+                    </button>
+                    <button id="savePresetBtn" class="btn btn-sm" style="flex:1;background-color:#4CAF50;color:white;border-radius: 4px;">
+                        저장
+                    </button>
+                    <button id="deletePresetBtn" class="btn btn-sm btn-danger" style="flex:1;border-radius: 4px;">
+                        삭제
+                    </button>
+                </div>
+                <div class="helper-text" style="margin-top:4px;">
+                    연습용 과목 설정을 최대 3개까지 저장하고 불러올 수 있습니다.
+                </div>
+            </div>
+        </section>
+
+        <!-- 오른쪽: 초기 과목 설정 -->
+        <section class="card">
+            <div class="section-title">초기 과목 설정</div>
+            <p class="helper-text" style="margin-bottom: 10px;">
+                연습에 사용할 강좌번호, 교과목명, 학점을 직접 입력해 주세요.
+                위는 <strong>수강꾸러미</strong>, 그 아래는 <strong>이미 신청된 과목</strong>,
+                마지막은 <strong>코드 입력으로 추가할 과목</strong>입니다.
+                같은 강좌번호는 서로 다른 섹션에 겹치지 않게 해 주세요.
+            </p>
+
+            <!-- 수강꾸러미 섹션 -->
+            <div class="section-title"
+                style="font-size:14px;margin-top:16px;border-top:1px dashed #e0e2e8;padding-top:10px;">
+                수강꾸러미</div>
+            <div class="table-wrap">
+                <table class="data-table preset-table">
+                    <colgroup>
+                        <col style="width:18%">
+                        <col style="width:47%">
+                        <col style="width:10%">
+                        <col style="width:15%">
+                        <col style="width:10%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>강좌번호</th>
+                            <th>교과목명</th>
+                            <th>학점</th>
+                            <th style="width:150px;">이동</th>
+                            <th style="width:70px;">삭제</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cartPresetBody"></tbody>
+                </table>
+            </div>
+
+            <!-- 이미 신청된 과목 섹션 -->
+            <div class="section-title" style="font-size:14px;margin-top:18px;">이미 신청된 과목</div>
+            <div class="table-wrap">
+                <table class="data-table preset-table">
+                    <colgroup>
+                        <col style="width:18%">
+                        <col style="width:47%">
+                        <col style="width:10%">
+                        <col style="width:15%">
+                        <col style="width:10%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>강좌번호</th>
+                            <th>교과목명</th>
+                            <th>학점</th>
+                            <th style="width:150px;">이동</th>
+                            <th style="width:70px;">삭제</th>
+                        </tr>
+                    </thead>
+                    <tbody id="regPresetBody"></tbody>
+                </table>
+            </div>
+
+            <!-- 코드 입력으로 추가할 과목 섹션 -->
+            <div class="section-title" style="font-size:14px;margin-top:18px;">
+                코드 입력으로 추가할 과목
+            </div>
+            <p class="helper-text" style="margin-bottom: 10px;">
+                <strong>신청 가능한 학점을 제한</strong>하기 위해 입력합니다. 수강신청 단계에서는 <strong>해당 과목을 신청하기 전까지는 보여지지
+                    않습니다.</strong>
+            </p>
+            <div class="table-wrap">
+                <table class="data-table preset-table">
+                    <colgroup>
+                        <col style="width:18%">
+                        <col style="width:47%">
+                        <col style="width:10%">
+                        <col style="width:15%">
+                        <col style="width:10%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>강좌번호</th>
+                            <th>교과목명</th>
+                            <th>학점</th>
+                            <th style="width:150px;">이동</th>
+                            <th style="width:70px;">삭제</th>
+                        </tr>
+                    </thead>
+                    <tbody id="codePresetBody"></tbody>
+                </table>
+            </div>
+
+            <!-- 과목 직접 추가 -->
+            <div style="margin-top:16px;border-top:1px dashed #e0e2e8;padding-top:10px;">
+                <div class="login-panel__field-label">과목 추가</div>
+
+                <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px;padding: 0 8px;">
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                        <span class="helper-text">과목번호</span>
+                        <input id="newCourseCodeFront" type="text" class="input-text" maxlength="5"
+                            style="width:90px;text-align:center;" />
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                        <span class="helper-text">&nbsp;</span>
+                        <input id="newCourseCodeBack" type="text" class="input-text" maxlength="2"
+                            style="width:60px;text-align:center;" />
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:160px;">
+                        <span class="helper-text">교과목명</span>
+                        <input id="newCourseName" type="text" class="input-text" />
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                        <span class="helper-text">학점</span>
+                        <input id="newCourseCredit" type="number" class="input-text" value="3" min="1" max="6"
+                            style="width:70px;text-align:right;" />
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                        <span class="helper-text">추가 위치</span>
+                        <select id="newCourseTarget" class="input-text" style="width:120px;">
+                            <option value="cart">수강꾸러미</option>
+                            <option value="reg">이미 신청된 과목</option>
+                            <option value="code">코드 입력용 과목</option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">
+                        <span class="helper-text">&nbsp;</span>
+                        <button id="newCourseAddBtn" type="button" class="btn btn-sm btn-primary"
+                            style="background-color: rgb(71, 142, 240);color: white;">
+                            추가
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 임의 과목 자동 채우기 -->
+            <div style="margin-top:16px;border-top:1px dashed #e0e2e8;padding-top:10px;">
+                <div class="login-panel__field-label">임의의 과목 넣기</div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">
+                    <span class="helper-text">수강꾸러미</span>
+                    <input id="randomCartCount" type="number" class="input-text" value="3" min="0" max="20"
+                        style="width:60px;text-align:right;" />
+                    <span class="helper-text">개, 이미 신청된 과목</span>
+                    <input id="randomRegCount" type="number" class="input-text" value="3" min="0" max="20"
+                        style="width:60px;text-align:right;" />
+                    <span class="helper-text">개를 임의로 추가</span>
+                    <button id="randomFillBtn" type="button" class="btn btn-sm">
+                        임의의 과목 넣기
+                    </button>
+                </div>
+                <div class="helper-text">
+                    기존에 입력된 과목은 유지하면서, 중복되지 않는 연습용 과목들을 자동으로 채웁니다. 학점은 3학점으로 설정됩니다.
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const STORAGE_KEY = "courseRegistrationPracticeState";
+        const PRESET_KEYS = ['preset1', 'preset2', 'preset3'];
+
+        const SAMPLE_NAMES = [
+            "연습과목 A", "연습과목 B", "연습과목 C", "테스트과목 D", "테스트과목 E",
+            "더미과목 F", "모의과목 G", "가상과목 H", "샘플과목 I", "샘플과목 J"
+        ];
+
+        // 전역 변수 (DOM 로드 후 할당)
+        let cartBody, regBody, codeBody, maxCreditInput;
+
+        // 현재 테이블 상태를 JSON으로 직렬화
+        function getCurrentPreset() {
+            const cartRows = collectRowsFromBody(cartBody);
+            const regRows = collectRowsFromBody(regBody);
+            const codeRows = collectRowsFromBody(codeBody);
+            const maxCredit = parseInt(maxCreditInput.value, 10) || 20;
+
+            return { cartRows, regRows, codeRows, maxCredit };
+        }
+
+        // 프리셋을 테이블에 적용
+        function applyPreset(preset) {
+            cartBody.innerHTML = '';
+            regBody.innerHTML = '';
+            codeBody.innerHTML = '';
+
+            preset.cartRows.forEach(row => createRow(cartBody, row.id, row.name, row.credit, 'cart'));
+            preset.regRows.forEach(row => createRow(regBody, row.id, row.name, row.credit, 'reg'));
+            preset.codeRows.forEach(row => createRow(codeBody, row.id, row.name, row.credit, 'code'));
+
+            maxCreditInput.value = preset.maxCredit || 20;
+        }
+
+        // 프리셋 목록 업데이트
+        function updatePresetSelect() {
+            const select = document.getElementById('presetSelect');
+            select.innerHTML = '<option value="">선택하세요</option>';
+
+            PRESET_KEYS.forEach(key => {
+                const preset = localStorage.getItem(key);
+                if (preset) {
+                    try {
+                        const data = JSON.parse(preset);
+                        const name = data.name || key;
+                        const date = data.timestamp ? new Date(data.timestamp).toLocaleDateString('ko-KR', {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        }) : '';
+                        const label = date ? `${name} (${date})` : name;
+                        select.innerHTML += `<option value="${key}">${label}</option>`;
+                    } catch (e) {
+                        localStorage.removeItem(key);
+                    }
+                }
+            });
+        }
+
+        function validateState(raw) {
+            if (!raw || typeof raw !== "object") return null;
+            if (!raw.courses || typeof raw.courses !== "object") return null;
+            if (!Array.isArray(raw.cartCourseIds) || !Array.isArray(raw.registeredCourseIds)) return null;
+            if (!raw.student || typeof raw.student !== "object") return null;
+            if (!Array.isArray(raw.codeInputCourseIds)) raw.codeInputCourseIds = [];
+
+            const s = raw.student;
+            if (typeof s.maxCredits !== "number" || s.maxCredits <= 0) s.maxCredits = 20;
+            if (typeof s.yearSemester !== "string") s.yearSemester = "2026년 1학기";
+            if (typeof s.studentId !== "string") s.studentId = "0000000";
+            if (typeof s.name !== "string") s.name = "연습용 학생";
+            if (typeof s.major !== "string") s.major = "연습전공";
+            if (typeof s.grade !== "string") s.grade = "3학년";
+            if (typeof s.term !== "string") s.term = "6학기";
+
+            return raw;
+        }
+
+        function loadStoredState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return null;
+                return validateState(JSON.parse(raw));
+            } catch (e) {
+                console.error(e);
+                return null;
+            }
+        }
+
+        function buildInitialState(cartRows, regRows, codeRows, maxCredits) {
+            const courses = {};
+            const cartIds = [], regIds = [], codeIds = [];
+
+            function pushRow(row, targetArr) {
+                courses[row.id] = { id: row.id, name: row.name, credit: row.credit };
+                targetArr.push(row.id);
+            }
+
+            cartRows.forEach(r => pushRow(r, cartIds));
+            regRows.forEach(r => pushRow(r, regIds));
+            codeRows.forEach(r => pushRow(r, codeIds));
+
+            let safeMax = parseInt(maxCredits, 10);
+            if (Number.isNaN(safeMax) || safeMax <= 0) safeMax = 20;
+            if (safeMax > 30) safeMax = 30;
+
+            return {
+                student: {
+                    yearSemester: "2026년 1학기",
+                    studentId: "0000000",
+                    name: "연습용 학생",
+                    major: "연습전공",
+                    grade: "3학년",
+                    term: "6학기",
+                    maxCredits: safeMax
+                },
+                courses,
+                cartCourseIds: cartIds,
+                registeredCourseIds: regIds,
+                codeInputCourseIds: codeIds
+            };
+        }
+
+        function createRow(tbody, id, name, credit, section) {
+            const tr = document.createElement("tr");
+            tr.dataset.id = id;
+            tr.dataset.name = name;
+            tr.dataset.credit = credit;
+            tr.dataset.section = section;
+
+            const options = [
+                { value: "cart", label: "수강꾸러미" },
+                { value: "reg", label: "이미 신청" },
+                { value: "code", label: "코드 입력용" }
+            ].filter(opt => opt.value !== section)
+                .map(opt => `<option value="${opt.value}">${opt.label}</option>`)
+                .join("");
+
+            const currentLabel = section === "cart" ? "수강꾸러미" : section === "reg" ? "이미신청" : "코드입력";
+
+            tr.innerHTML = `
+                <td>${id}</td>
+                <td class="text-left">${name}</td>
+                <td>${credit}</td>
+                <td>
+                    <select class="input-text" data-role="move-select" style="width:130px;">
+                        <option value="">${currentLabel}</option>
+                        ${options}
+                    </select>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-danger" data-role="remove-row">삭제</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function collectRowsFromBody(tbody) {
+            const rows = [];
+            Array.from(tbody.querySelectorAll("tr[data-id]")).forEach(tr => {
+                const id = tr.dataset.id;
+                const name = tr.dataset.name;
+                let credit = parseInt(tr.dataset.credit, 10);
+                if (id && name) {
+                    if (Number.isNaN(credit) || credit <= 0) credit = 3;
+                    rows.push({ id, name, credit });
+                }
+            });
+            return rows;
+        }
+
+        function checkDuplicates(cartRows, regRows, codeRows) {
+            const set = new Set();
+            for (const row of [...cartRows, ...regRows, ...codeRows]) {
+                if (set.has(row.id)) return `강좌번호 ${row.id}가 여러 섹션에 중복되어 있습니다.`;
+                set.add(row.id);
+            }
+            return null;
+        }
+
+        function renderFromState(state) {
+            cartBody.innerHTML = "";
+            regBody.innerHTML = "";
+            codeBody.innerHTML = "";
+
+            if (!state || !state.courses) return;
+
+            const safeCredit = c => (c && typeof c.credit === "number" && c.credit > 0) ? c.credit : 3;
+
+            // 수강꾸러미: 이미 신청된 과목은 제외
+            const registeredSet = new Set(state.registeredCourseIds || []);
+            state.cartCourseIds.forEach(id => {
+                const c = state.courses[id];
+                if (c && !registeredSet.has(id)) {  // 이미 신청된 과목은 제외
+                    createRow(cartBody, c.id, c.name, safeCredit(c), "cart");
+                }
+            });
+
+            // 이미 신청된 과목
+            state.registeredCourseIds.forEach(id => {
+                const c = state.courses[id];
+                if (c) createRow(regBody, c.id, c.name, safeCredit(c), "reg");
+            });
+
+            // 코드 입력용 과목
+            (state.codeInputCourseIds || []).forEach(id => {
+                const c = state.courses[id];
+                if (c) createRow(codeBody, c.id, c.name, safeCredit(c), "code");
+            });
+        }
+
+        function hasCourseIdInBodies(bodies, id) {
+            return bodies.some(tbody =>
+                Array.from(tbody.querySelectorAll("tr[data-id]")).some(tr => tr.dataset.id === id)
+            );
+        }
+
+        function getAllExistingIds(bodies) {
+            const set = new Set();
+            bodies.forEach(tbody => {
+                Array.from(tbody.querySelectorAll("tr[data-id]")).forEach(tr => set.add(tr.dataset.id));
+            });
+            return set;
+        }
+
+        function generateRandomId(taken) {
+            let attempts = 0;
+            while (attempts < 1000) {
+                attempts++;
+                const front = String(10000 + Math.floor(Math.random() * 90000));
+                const back = String(Math.floor(Math.random() * 99) + 1).padStart(2, "0");
+                const id = `${front}-${back}`;
+                if (!taken.has(id)) {
+                    taken.add(id);
+                    return id;
+                }
+            }
+            throw new Error("랜덤 강좌번호 생성 실패");
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // 실시간 시계 시작
+            function updateLiveClock() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                const seconds = String(now.getSeconds()).padStart(2, '0');
+                document.getElementById("liveClock").textContent =
+                    `${year}.${month}.${day} ${hours}:${minutes}:${seconds}`;
+            }
+            updateLiveClock();
+            setInterval(updateLiveClock, 1000);  // 1초마다 업데이트
+
+            const stored = loadStoredState();
+            cartBody = document.getElementById("cartPresetBody");
+            regBody = document.getElementById("regPresetBody");
+            codeBody = document.getElementById("codePresetBody");
+            maxCreditInput = document.getElementById("maxCreditInput");
+
+            renderFromState(stored);
+
+            if (stored?.student?.maxCredits) {
+                maxCreditInput.value = stored.student.maxCredits;
+            }
+
+            const bodies = [cartBody, regBody, codeBody];
+
+            // 프리셋 이벤트
+            const presetSelect = document.getElementById('presetSelect');
+            const loadPresetBtn = document.getElementById('loadPresetBtn');
+            const savePresetBtn = document.getElementById('savePresetBtn');
+            const deletePresetBtn = document.getElementById('deletePresetBtn');
+
+            updatePresetSelect();
+
+            savePresetBtn.addEventListener('click', () => {
+                const name = prompt('프리셋 이름을 입력하세요 (최대 20자):');
+                if (!name || name.trim().length === 0) {
+                    alert('이름을 입력해 주세요.');
+                    return;
+                }
+                if (name.length > 20) {
+                    alert('이름은 최대 20자까지 입력 가능합니다.');
+                    return;
+                }
+
+                let targetKey = PRESET_KEYS.find(key => !localStorage.getItem(key));
+
+                if (!targetKey) {
+                    alert('프리셋 슬롯이 가득 찼습니다.\n기존 프리셋을 삭제한 후 다시 시도해 주세요.');
+                    return;
+                }
+
+                const presetData = {
+                    name: name.trim(),
+                    data: getCurrentPreset(),
+                    timestamp: new Date().toISOString()
+                };
+
+                localStorage.setItem(targetKey, JSON.stringify(presetData));
+                updatePresetSelect();
+                alert(`'${name}' 프리셋이 저장되었습니다.`);
+            });
+
+            loadPresetBtn.addEventListener('click', () => {
+                const key = presetSelect.value;
+                if (!key) {
+                    alert('불러올 프리셋을 선택해 주세요.');
+                    return;
+                }
+
+                try {
+                    const presetData = JSON.parse(localStorage.getItem(key));
+                    if (!presetData?.data) throw new Error('손상된 프리셋');
+
+                    if (confirm(`'${presetData.name}' 프리셋을 불러오시겠습니까?\n현재 설정이 덮어쓰입니다.`)) {
+                        applyPreset(presetData.data);
+                        alert('프리셋이 불러와졌습니다.');
+                    }
+                } catch (e) {
+                    console.error(e);
+                    alert('프리셋 불러오기 실패. 해당 프리셋이 삭제됩니다.');
+                    localStorage.removeItem(key);
+                    updatePresetSelect();
+                }
+            });
+
+            deletePresetBtn.addEventListener('click', () => {
+                const key = presetSelect.value;
+                if (!key) {
+                    alert('삭제할 프리셋을 선택해 주세요.');
+                    return;
+                }
+
+                if (confirm('선택한 프리셋을 삭제하시겠습니까?')) {
+                    localStorage.removeItem(key);
+                    updatePresetSelect();
+                    alert('프리셋이 삭제되었습니다.');
+                }
+            });
+
+            // 삭제
+            document.addEventListener("click", e => {
+                const removeBtn = e.target.closest('[data-role="remove-row"]');
+                if (!removeBtn) return;
+
+                const tr = removeBtn.closest("tr");
+                if (!tr) return;
+
+                const id = tr.dataset.id || "";
+                const name = tr.dataset.name || "";
+                const label = (id && name) ? `${id} ${name}` : id || name || "해당";
+
+                if (confirm(`${label} 과목을 초기 목록에서 삭제하시겠습니까?`)) {
+                    tr.remove();
+                }
+            });
+
+            // 드롭다운 선택 시 자동 이동
+            document.addEventListener("change", e => {
+                const select = e.target.closest('[data-role="move-select"]');
+                if (!select) return;
+                const tr = select.closest("tr");
+                if (!tr) return;
+                const targetSection = select.value;
+                if (!targetSection || targetSection === tr.dataset.section) {
+                    select.value = "";
+                    return;
+                }
+
+                const id = tr.dataset.id;
+                const name = tr.dataset.name;
+                const credit = parseInt(tr.dataset.credit, 10) || 3;
+
+                tr.remove();
+
+                const targetBody = targetSection === "cart" ? cartBody : targetSection === "reg" ? regBody : codeBody;
+                createRow(targetBody, id, name, credit, targetSection);
+            });
+
+            const newCourseCodeFront = document.getElementById("newCourseCodeFront");
+            const newCourseCodeBack = document.getElementById("newCourseCodeBack");
+            const newCourseNameInput = document.getElementById("newCourseName");
+            const newCourseCreditInput = document.getElementById("newCourseCredit");
+            const newCourseTargetSelect = document.getElementById("newCourseTarget");
+            const newCourseAddBtn = document.getElementById("newCourseAddBtn");
+
+            newCourseAddBtn.addEventListener("click", () => {
+                const front = newCourseCodeFront.value.trim();
+                const back = newCourseCodeBack.value.trim();
+                const name = newCourseNameInput.value.trim();
+                let credit = parseInt(newCourseCreditInput.value, 10);
+                const target = newCourseTargetSelect.value;
+
+                if (!front || !back || !name) {
+                    alert("과목번호(앞 5자리, 뒤 2자리)와 교과목명을 모두 입력해 주세요.");
+                    return;
+                }
+                if (!/^\d{5}$/.test(front) || !/^\d{2}$/.test(back)) {
+                    alert("강좌번호 형식이 올바르지 않습니다. (예: 12345-01)");
+                    return;
+                }
+                if (Number.isNaN(credit) || credit <= 0) credit = 3;
+
+                const id = `${front}-${back}`;
+
+                if (hasCourseIdInBodies(bodies, id)) {
+                    alert("이미 입력된 강좌번호입니다. (서로 다른 섹션 간 중복 불가)");
+                    return;
+                }
+
+                const tbody = target === "cart" ? cartBody : target === "reg" ? regBody : codeBody;
+                createRow(tbody, id, name, credit, target);
+
+                newCourseCodeFront.value = "";
+                newCourseCodeBack.value = "";
+                newCourseNameInput.value = "";
+                newCourseCreditInput.value = "3";
+                newCourseCodeFront.focus();
+            });
+
+            newCourseCodeFront.addEventListener("keyup", e => {
+                if (e.key === "Enter") newCourseCodeBack.focus();
+            });
+            newCourseCodeBack.addEventListener("keyup", e => {
+                if (e.key === "Enter") newCourseNameInput.focus();
+            });
+            newCourseNameInput.addEventListener("keyup", e => {
+                if (e.key === "Enter") newCourseCreditInput.focus();
+            });
+            newCourseCreditInput.addEventListener("keyup", e => {
+                if (e.key === "Enter") newCourseAddBtn.click();
+            });
+
+            const randomCartCountInput = document.getElementById("randomCartCount");
+            const randomRegCountInput = document.getElementById("randomRegCount");
+            const randomFillBtn = document.getElementById("randomFillBtn");
+
+            randomFillBtn.addEventListener("click", () => {
+                let cartCount = parseInt(randomCartCountInput.value, 10);
+                let regCount = parseInt(randomRegCountInput.value, 10);
+                if (Number.isNaN(cartCount) || cartCount < 0) cartCount = 0;
+                if (Number.isNaN(regCount) || regCount < 0) regCount = 0;
+
+                const taken = getAllExistingIds(bodies);
+
+                try {
+                    for (let i = 0; i < cartCount; i++) {
+                        const id = generateRandomId(taken);
+                        const name = SAMPLE_NAMES[i % SAMPLE_NAMES.length] + " (임의)";
+                        createRow(cartBody, id, name, 3, "cart");
+                    }
+                    for (let i = 0; i < regCount; i++) {
+                        const id = generateRandomId(taken);
+                        const name = SAMPLE_NAMES[(cartCount + i) % SAMPLE_NAMES.length] + " (임의)";
+                        createRow(regBody, id, name, 3, "reg");
+                    }
+                } catch (e) {
+                    console.error(e);
+                    alert("임의 과목을 더 이상 생성할 수 없습니다.");
+                }
+            });
+
+            const enterWithPreset = document.getElementById("enterWithPreset");
+            const resetStorageBtn = document.getElementById("resetStorageBtn");
+
+            enterWithPreset.addEventListener("click", () => {
+                const cartRows = collectRowsFromBody(cartBody) || [];
+                const regRows = collectRowsFromBody(regBody) || [];
+                const codeRows = collectRowsFromBody(codeBody) || [];
+
+                const dupMsg = checkDuplicates(cartRows, regRows, codeRows);
+                if (dupMsg) {
+                    alert(dupMsg);
+                    return;
+                }
+
+                let maxCredits = maxCreditInput ? parseInt(maxCreditInput.value, 10) : NaN;
+                if (Number.isNaN(maxCredits) || maxCredits <= 0) {
+                    alert("신청가능 학점이 올바르지 않아 기본값 20학점으로 설정합니다.");
+                    maxCredits = 20;
+                }
+
+                const newState = buildInitialState(cartRows, regRows, codeRows, maxCredits);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(newState));
+                window.location.href = "register.html";
+            });
+
+            resetStorageBtn.addEventListener("click", () => {
+                if (!confirm("모든 저장된 수강신청 연습 데이터를 삭제하시겠습니까? 프리셋은 그대로 유지됩니다.")) return;
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            });
+        });
+    </script>
+</body>
+<footer class="footer" style="padding:20px 16px;background:#f8f9fa;border-top:1px solid #e0e2e8;font-size:12px;color:#555;line-height:1.6;">
+    <div style="max-width:900px;margin:0 auto;">
+        <strong style="font-size:13px;">⚠️ 연습용 모의 시스템 · 교육 목적 웹사이트 ⚠️</strong>
+        <ul style="margin:8px 0 12px 0;padding-left:20px;text-align:left;list-style: none;text-align: center;">
+            <li>본 사이트는 <strong>실제 대학교 시스템과 무관</strong>하며, 일반적인 수강신청 인터페이스를 참고하여 <strong>학습/연습 목적</strong>으로 제작되었습니다.</li>
+            <li>모든 데이터는 사용자 브라우저 로컬스토리지에만 저장되며, <strong>개인정보를 수집하지 않습니다.</strong></li>
+            <li>본 사이트는 특정 대학/기관의 공식 서비스가 아니며, 실제 수강신청에 사용할 수 없습니다.</li>
+        </ul>
+        <div style="padding-top:8px;border-top:1px solid #ddd;margin-top:8px;">
+            <a href="privacy.html" style="color:#4285f4;text-decoration:none;margin-right:12px;">개인정보처리방침</a>
+            <a href="terms.html" style="color:#4285f4;text-decoration:none;margin-right:12px;">이용약관</a>
+            <span style="color:#999;">© 2026 Course Practice. Educational Use Only.</span>
+        </div>
+    </div>
+</footer>
+</html>

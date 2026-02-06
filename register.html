@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>연습용 수강신청 시스템</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <!-- 상단 내비게이션 -->
+    <nav class="main-nav">
+        <div class="main-nav__inner">
+            <div class="main-nav__item main-nav__item--active">수강신청</div>
+            <button type="button" class="nav-logout-btn" onclick="window.location.href='login.html'">
+                로그아웃
+            </button>
+        </div>
+    </nav>
+
+    <main class="page-wrap">
+        <!-- 학생 정보 -->
+        <section class="card">
+            <div class="table-wrap">
+                <table class="data-table info-table">
+                    <tbody id="studentInfoBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 수강꾸러미 -->
+        <section class="card">
+            <div class="section-title">수강꾸러미 신청과목</div>
+            <p class="section-desc">
+                수강꾸러미에 담긴 과목 중 현재 수강신청이 완료되지 않은 과목만 보입니다.
+            </p>
+
+            <div class="table-wrap" style="margin-top:8px;">
+                <table class="data-table">
+                    <colgroup>
+                        <col style="width:6%">
+                        <col style="width:10%">
+                        <col style="width:32%">
+                        <col style="width:6%">
+                        <col style="width:10%">
+                        <col style="width:18%">
+                        <col style="width:6%">
+                        <col style="width:6%">
+                        <col style="width:6%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>재수강<br>여부</th>
+                            <th>강좌번호</th>
+                            <th>교과목명</th>
+                            <th>학점</th>
+                            <th>이수구분</th>
+                            <th>강의시간(강의실)</th>
+                            <th>주/야</th>
+                            <th>캠퍼스</th>
+                            <th>신청</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cartCourseBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 캡차 -->
+        <section class="card" style="padding: 5px;border: 0px;">
+            <div style="display:flex;align-items:center;gap:16px;justify-content:center;">
+                <div class="captcha-box">
+                    <span class="captcha-value" id="captchaValue">--</span>
+                    <input id="captchaInput" type="text" maxlength="2" class="input-text input-small captcha-input" />
+                </div>
+                <span class="section-desc">
+                    신청, 추가, 삭제 시 왼쪽 숫자를 정확히 입력해야 합니다.
+                </span>
+            </div>
+        </section>
+
+        <!-- 직접 과목코드 입력 -->
+        <section class="card">
+            <div class="section-title">수강신청 과목 코드 입력</div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <tbody>
+                        <tr>
+                            <td style="text-align:left;">
+                                <input id="codeFront" type="text" maxlength="5" class="input-text"
+                                    style="width:80px;text-align:center;" />
+                                -
+                                <input id="codeBack" type="text" maxlength="2" class="input-text"
+                                    style="width:50px;text-align:center;" />
+                                <span class="helper-text" style="margin-left:12px;">
+                                    아무 강좌번호나 입력해서 신청할 수 있습니다. (예: 12345-01, 미리 정의되지 않은 경우 교과목명 '-' / 3학점으로 처리)
+                                </span>
+                            </td>
+                            <td style="width:90px;">
+                                <button id="addByCodeBtn" class="btn btn-primary btn-block"
+                                    style="background-color: rgb(67, 67, 184); color: white;">
+                                    추가
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 수강신청 과목 목록 -->
+        <section class="card">
+            <div class="section-title">수강신청 과목</div>
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <colgroup>
+                        <col style="width:6%">
+                        <col style="width:10%">
+                        <col style="width:32%">
+                        <col style="width:6%">
+                        <col style="width:10%">
+                        <col style="width:18%">
+                        <col style="width:6%">
+                        <col style="width:6%">
+                        <col style="width:6%">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>재수강<br>여부</th>
+                            <th>강좌번호</th>
+                            <th>교과목명</th>
+                            <th>학점</th>
+                            <th>이수구분</th>
+                            <th>강의시간(강의실)</th>
+                            <th>주/야</th>
+                            <th>캠퍼스</th>
+                            <th>삭제</th>
+                        </tr>
+                    </thead>
+                    <tbody id="registeredCourseBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const STORAGE_KEY = "courseRegistrationPracticeState";
+        
+        // 전역 변수
+        let state = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+
+                // 최소 구조 검증
+                if (!parsed || typeof parsed !== "object") return null;
+                if (!parsed.student || !parsed.courses) return null;
+                if (!Array.isArray(parsed.cartCourseIds)) parsed.cartCourseIds = [];
+                if (!Array.isArray(parsed.registeredCourseIds)) parsed.registeredCourseIds = [];
+                if (!Array.isArray(parsed.codeInputCourseIds)) parsed.codeInputCourseIds = [];
+
+                // maxCredits 기본값 보정
+                if (typeof parsed.student.maxCredits !== "number" || parsed.student.maxCredits <= 0) {
+                    parsed.student.maxCredits = 20;
+                }
+
+                return parsed;
+            } catch (e) {
+                console.error(e);
+                return null;
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function generateCaptcha() {
+            const num = Math.floor(Math.random() * 90) + 10; // 10~99
+            document.getElementById("captchaValue").textContent = String(num);
+            document.getElementById("captchaInput").value = "";
+        }
+
+        function checkCaptcha() {
+            const target = document.getElementById("captchaValue").textContent.trim();
+            const input = document.getElementById("captchaInput").value.trim();
+            if (target !== input) {
+                alert("보안 코드를 정확히 입력해 주세요.");
+                document.getElementById("captchaInput").focus();
+                return false;
+            }
+            return true;
+        }
+
+        function getCourseCredit(id) {
+            const c = state.courses[id];
+            if (!c || typeof c.credit !== "number" || c.credit <= 0) return 3;
+            return c.credit;
+        }
+
+        function calcTotalCredits() {
+            return state.registeredCourseIds.reduce(
+                (sum, id) => sum + getCourseCredit(id),
+                0
+            );
+        }
+
+        function renderStudentInfo() {
+            const tbody = document.getElementById("studentInfoBody");
+            const s = state.student;
+            const used = calcTotalCredits();
+            const remain = s.maxCredits - used;
+            tbody.innerHTML = `
+                <tr>
+                    <th>년도학기</th>
+                    <td>${s.yearSemester}</td>
+                    <th>학번</th>
+                    <td>${s.studentId}</td>
+                    <th>성명</th>
+                    <td>${s.name}</td>
+                </tr>
+                <tr>
+                    <th>진급학과</th>
+                    <td>${s.major}</td>
+                    <th>학년</th>
+                    <td>${s.grade}</td>
+                    <th>인정학기</th>
+                    <td>${s.term}</td>
+                </tr>
+                <tr>
+                    <th>주야구분</th>
+                    <td>주간</td>
+                    <th>신청가능학점</th>
+                    <td colspan="3" style="color:#e13a3e;">
+                        ${s.maxCredits}학점
+                    </td>
+                </tr>
+            `;
+        }
+
+        function renderCartTable() {
+            const tbody = document.getElementById("cartCourseBody");
+            tbody.innerHTML = "";
+
+            const registeredSet = new Set(state.registeredCourseIds);
+            const visibleCartIds = state.cartCourseIds.filter(
+                (id) => !registeredSet.has(id)
+            );
+
+            if (visibleCartIds.length === 0) {
+                const tr = document.createElement("tr");
+                tr.innerHTML =
+                    '<td colspan="9" class="helper-text">표시할 수강꾸러미 과목이 없습니다.</td>';
+                tbody.appendChild(tr);
+                return;
+            }
+
+            visibleCartIds.forEach((id) => {
+                const course = state.courses[id];
+                if (!course) return;
+                const credit = getCourseCredit(id);
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td></td>
+                    <td>${course.id}</td>
+                    <td class="text-left">${course.name}</td>
+                    <td>${credit}</td>
+                    <td>-</td>
+                    <td class="text-left">-</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>
+                        <button class="btn action-btn"
+                                data-action="apply-from-cart"
+                                data-id="${course.id}">
+                            신청
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderRegisteredTable() {
+            const tbody = document.getElementById("registeredCourseBody");
+            tbody.innerHTML = "";
+
+            if (state.registeredCourseIds.length === 0) {
+                const tr = document.createElement("tr");
+                tr.innerHTML =
+                    '<td colspan="9" class="helper-text">아직 신청한 과목이 없습니다.</td>';
+                tbody.appendChild(tr);
+                return;
+            }
+
+            state.registeredCourseIds.forEach((id) => {
+                const course = state.courses[id];
+                if (!course) return;
+                const credit = getCourseCredit(id);
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td></td>
+                    <td>${course.id}</td>
+                    <td class="text-left">${course.name}</td>
+                    <td>${credit}</td>
+                    <td>-</td>
+                    <td class="text-left">-</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>
+                        <button class="btn action-btn"
+                                data-action="delete-course"
+                                data-id="${course.id}" style="font-weight: 600;">
+                            삭제
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function canAddCourse(id) {
+            const addCredit = getCourseCredit(id);
+            const current = calcTotalCredits();
+            const max = state.student.maxCredits;
+            if (current + addCredit > max) {
+                alert(
+                    `신청가능 학점을 초과합니다.\n현재 ${current}학점, 추가 ${addCredit}학점, 최대 ${max}학점`
+                );
+                return false;
+            }
+            return true;
+        }
+
+        // 성공 시 true / 실패 시 false 반환
+        function addCourseById(id) {
+            let course = state.courses[id];
+
+            // 로그인에서 정의되지 않은 강좌번호도 허용, 이름 "-", 3학점
+            if (!course) {
+                course = { id, name: "-", credit: 3 };
+                state.courses[id] = course;
+            }
+
+            if (state.registeredCourseIds.includes(id)) {
+                alert("이미 신청된 과목입니다.");
+                return false;
+            }
+
+            if (!canAddCourse(id)) return false;
+
+            if (!confirm(`${course.name} 과목을 신청하시겠습니까?`)) {
+                return false;
+            }
+
+            state.registeredCourseIds.push(id);
+
+            // 코드 입력용 과목 목록에서 제거
+            if (Array.isArray(state.codeInputCourseIds)) {
+                const idx = state.codeInputCourseIds.indexOf(id);
+                if (idx !== -1) state.codeInputCourseIds.splice(idx, 1);
+            }
+
+            saveState();
+            renderStudentInfo();
+            renderCartTable();
+            renderRegisteredTable();
+            generateCaptcha();
+            document.getElementById("captchaInput").focus();
+            return true;
+        }
+
+        function deleteCourseById(id) {
+            const idx = state.registeredCourseIds.indexOf(id);
+            if (idx === -1) return;
+            
+            state.registeredCourseIds.splice(idx, 1);
+            // cartCourseIds는 유지되므로, 원래 수강꾸러미에 있던 과목이면 다시 수강꾸러미로 복구된다.
+            
+            saveState();
+            renderStudentInfo();
+            renderCartTable();
+            renderRegisteredTable();
+            generateCaptcha();
+            document.getElementById("captchaInput").focus();
+        }
+
+        function handleAddByCodeClick(codeFrontInput, codeBackInput) {
+            if (!checkCaptcha()) return;
+
+            const front = codeFrontInput.value.trim();
+            const back = codeBackInput.value.trim();
+
+            if (!front || !back) {
+                alert("강좌번호 앞 5자리와 뒤 2자리를 모두 입력해 주세요.");
+                return;
+            }
+            if (!/^\d{5}$/.test(front) || !/^\d{2}$/.test(back)) {
+                alert("강좌번호 형식이 올바르지 않습니다. (예: 12345-01)");
+                return;
+            }
+
+            const code = `${front}-${back}`;
+            const success = addCourseById(code);
+
+            // 성공적으로 신청된 경우에만 인풋 초기화
+            if (success) {
+                codeFrontInput.value = "";
+                codeBackInput.value = "";
+                codeFrontInput.focus();
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            state = loadState();
+            if (!state) {
+                alert("로그인 페이지에서 먼저 입장해 주세요.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            renderStudentInfo();
+            renderCartTable();
+            renderRegisteredTable();
+            generateCaptcha();
+
+            const codeFrontInput = document.getElementById("codeFront");
+            const codeBackInput = document.getElementById("codeBack");
+
+            document
+                .getElementById("addByCodeBtn")
+                .addEventListener("click", () =>
+                    handleAddByCodeClick(codeFrontInput, codeBackInput)
+                );
+
+            codeFrontInput.addEventListener("keyup", (e) => {
+                if (e.key === "Enter") {
+                    codeBackInput.focus();
+                }
+            });
+            
+            codeBackInput.addEventListener("keyup", (e) => {
+                if (e.key === "Enter") {
+                    handleAddByCodeClick(codeFrontInput, codeBackInput);
+                }
+            });
+
+            document.addEventListener("click", (e) => {
+                const btn = e.target.closest("button[data-action]");
+                if (!btn) return;
+                
+                const action = btn.getAttribute("data-action");
+                const id = btn.getAttribute("data-id");
+                
+                if (action === "apply-from-cart") {
+                    if (!checkCaptcha()) return;
+                    addCourseById(id);
+                } else if (action === "delete-course") {
+                    if (!checkCaptcha()) return;
+                    if (confirm("해당 과목을 수강신청 목록에서 삭제하시겠습니까?")) {
+                        deleteCourseById(id);
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+<footer class="footer" style="padding:20px 16px;background:#f8f9fa;border-top:1px solid #e0e2e8;font-size:12px;color:#555;line-height:1.6;">
+    <div style="max-width:900px;margin:0 auto;">
+        <strong style="font-size:13px;">⚠️ 연습용 모의 시스템 · 교육 목적 웹사이트</strong>
+        <ul style="margin:8px 0 12px 0;padding-left:20px;text-align:left;">
+            <li>본 사이트는 <strong>실제 대학교 시스템과 무관</strong>하며, 일반적인 수강신청 인터페이스를 참고하여 <strong>학습/연습 목적</strong>으로 제작되었습니다.</li>
+            <li>모든 데이터는 사용자 브라우저 로컬스토리지에만 저장되며, <strong>개인정보를 수집하지 않습니다.</strong></li>
+            <li>본 사이트는 특정 대학/기관의 공식 서비스가 아니며, 실제 수강신청에 사용할 수 없습니다.</li>
+        </ul>
+        <div style="padding-top:8px;border-top:1px solid #ddd;margin-top:8px;">
+            <a href="privacy.html" style="color:#4285f4;text-decoration:none;margin-right:12px;">개인정보처리방침</a>
+            <a href="terms.html" style="color:#4285f4;text-decoration:none;margin-right:12px;">이용약관</a>
+            <span style="color:#999;">© 2026 Course Practice. Educational Use Only.</span>
+        </div>
+    </div>
+</footer>
+</html>
